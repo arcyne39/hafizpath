@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HafizPath — Juz 'Amma Memorisation</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter (UI) & Amiri (Arabic Uthmani Script) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for subtle gamified sound effects (no external audio URLs needed) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arabic: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        cream: {
+                            50: '#fdfbf7',
+                            100: '#f7f3e9',
+                            200: '#ede6d3',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#d97706',
+                            600: '#b45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom 3D tactile Duolingo-style button press effects */
+        .btn-3d {
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: none !important;
+        }
+        .btn-emerald {
+            box-shadow: 0 4px 0 #047857;
+        }
+        .btn-gold {
+            box-shadow: 0 4px 0 #b45309;
+        }
+        .btn-neutral {
+            box-shadow: 0 3px 0 #d6d3d1;
+        }
+        .btn-red {
+            box-shadow: 0 4px 0 #b91c1c;
+        }
+
+        /* Ensure Arabic diacritics (harakat) never clip vertically */
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            line-height: 2.3 !important;
+            direction: rtl;
+        }
+
+        /* Slide-up drawer animation */
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Subtle pop animation for word chips & badges */
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.18s ease-out forwards;
+        }
+
+        /* Hide scrollbars inside mobile frame for clean aesthetics */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-stone-200 min-h-screen flex items-center justify-center sm:py-6 font-sans text-stone-800 antialiased selection:bg-emerald-200">
+
+    <!-- Mobile-First Vertical App Frame (max-w 430px) -->
+    <div id="app-shell" class="w-full max-w-[430px] h-screen sm:h-[850px] sm:max-h-[92vh] bg-cream-50 sm:rounded-[2rem] sm:shadow-2xl sm:border-[6px] sm:border-stone-800 flex flex-col overflow-hidden relative">
+
+        <!-- ================= TOP HEADER BAR (Home View) ================= -->
+        <header id="home-header" class="bg-white/95 backdrop-blur-md border-b border-cream-200 px-5 py-3 flex items-center justify-between sticky top-0 z-20 shrink-0">
+            <!-- Brand -->
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+                    </svg>
+                </div>
+                <span class="font-extrabold text-emerald-900 tracking-tight text-lg">HafizPath</span>
+            </div>
+
+            <!-- Stats: Streak, XP, Hearts -->
+            <div class="flex items-center gap-3 text-sm font-bold">
+                <!-- Streak -->
+                <div class="flex items-center gap-1 text-gold-500" title="Daily Streak">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                        <path d="M12.95 2.13c-.36-.25-.86-.14-1.09.24-.48.78-1.42 2.27-2.61 3.7C7.54 8.13 5 10.61 5 14a7 7 0 1014 0c0-2.55-1.22-4.88-2.63-6.67-.31-.39-.9-.36-1.17.07-.37.58-.86 1.24-1.39 1.76.33-2.37.09-5.26-.86-7.03z"/>
+                    </svg>
+                    <span id="stat-streak">0</span>
+                </div>
+                <!-- XP -->
+                <div class="flex items-center gap-1 text-emerald-600" title="Total XP">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+                    </svg>
+                    <span id="stat-xp">0</span>
+                </div>
+                <!-- Hearts -->
+                <div class="flex items-center gap-1 text-rose-500" title="Hearts Remaining">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span id="stat-hearts">5</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================= VIEW 1: JUZ 'AMMA SKILL PATH (HOME) ================= -->
+        <main id="view-home" class="flex-1 overflow-y-auto no-scrollbar px-5 py-5 space-y-5">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-br from-emerald-700 to-emerald-900 rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-28 h-28 bg-emerald-500/20 rounded-full blur-xl"></div>
+                <div class="flex items-center justify-between relative z-10">
+                    <div>
+                        <p class="text-emerald-200 text-xs font-bold uppercase tracking-wider mb-1">Juz 'Amma • Part 30</p>
+                        <h1 class="text-xl font-extrabold leading-tight">Surah Path</h1>
+                        <p class="text-emerald-100 text-xs mt-1">Start from the shortest surahs and build your Hifz habit.</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span id="completed-count" class="text-2xl font-extrabold text-gold-400">0</span>
+                        <span class="text-xs text-emerald-200 block">/ 37 surahs</span>
+                    </div>
+                </div>
+                <!-- Search / Filter -->
+                <div class="mt-4 relative z-10">
+                    <input id="surah-search" type="text" placeholder="Search surah (e.g. Al-Ikhlas, 112)..."
+                        class="w-full px-3.5 py-2.5 rounded-2xl bg-white/15 placeholder-emerald-200 text-white text-sm font-medium border border-white/20 focus:outline-none focus:bg-white/25 transition">
+                </div>
+            </div>
+
+            <!-- Surah Path List Container -->
+            <div id="surah-list" class="space-y-3 pb-4">
+                <!-- Populated dynamically by JS -->
+            </div>
+
+            <!-- Verification Disclaimer -->
+            <footer class="text-center text-[11px] text-stone-500 leading-relaxed pt-2 pb-6 px-2 border-t border-cream-200">
+                <p>Verses and audio are fetched dynamically from the verified <a href="https://alquran.cloud/api" target="_blank" rel="noopener" class="underline text-emerald-700 font-semibold">Al-Quran Cloud API</a> (<em>quran-uthmani</em>, <em>en.sahih</em>, <em>ar.alafasy</em>).</p>
+                <p class="mt-1">Please always cross-check your memorisation against a physical, verified Mushaf.</p>
+            </footer>
+        </main>
+
+        <!-- ================= VIEW 2: LESSON / DRILL VIEW ================= -->
+        <section id="view-lesson" class="hidden flex-1 flex flex-col bg-cream-50 h-full overflow-hidden">
+            <!-- Lesson Top Bar -->
+            <div class="px-4 py-3 flex items-center gap-3 bg-white border-b border-cream-200 shrink-0">
+                <button id="btn-exit-lesson" class="p-2 rounded-xl text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition" aria-label="Exit lesson">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+                <!-- Progress Bar -->
+                <div class="flex-1 h-3.5 bg-stone-200 rounded-full overflow-hidden">
+                    <div id="lesson-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <!-- Lesson Hearts -->
+                <div class="flex items-center gap-1 text-rose-500 font-bold text-sm shrink-0">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span id="lesson-hearts">5</span>
+                </div>
+            </div>
+
+            <!-- Lesson Content Area -->
+            <div id="lesson-content" class="flex-1 overflow-y-auto no-scrollbar px-5 py-4 flex flex-col">
+                <!-- Prompt Badge & Title -->
+                <div class="mb-3 flex items-center justify-between">
+                    <span id="drill-type-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        Word Ordering
+                    </span>
+                    <span id="drill-ayah-ref" class="text-xs font-semibold text-stone-500">Surah 114 • Ayah 1</span>
+                </div>
+
+                <h2 id="drill-instruction" class="text-lg font-extrabold text-stone-800 mb-3">
+                    Put the Arabic words in order
+                </h2>
+
+                <!-- Audio + Translation Card -->
+                <div class="bg-white border-2 border-cream-200 rounded-2xl p-4 mb-5 shadow-sm flex items-start gap-3">
+                    <button id="btn-play-audio" class="btn-3d btn-emerald bg-emerald-600 hover:bg-emerald-700 text-white w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition" title="Listen to recitation (Mishary Rashid Alafasy)">
+                        <svg id="audio-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                    </button>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[11px] uppercase font-bold tracking-wider text-stone-400 mb-0.5">English Meaning</p>
+                        <p id="drill-translation" class="text-sm text-stone-700 font-medium leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- Dynamic Drill Interactive Area -->
+                <div id="drill-interactive-area" class="flex-1 flex flex-col">
+                    <!-- Injected via JS for Word-Ordering or Fill-in-the-Blank -->
+                </div>
+            </div>
+
+            <!-- Sticky Check Button Footer -->
+            <div class="p-4 bg-white border-t border-cream-200 shrink-0">
+                <button id="btn-check-answer" disabled
+                    class="w-full py-3.5 rounded-2xl font-extrabold text-base tracking-wide transition disabled:bg-stone-200 disabled:text-stone-400 disabled:shadow-none bg-emerald-600 hover:bg-emerald-700 text-white btn-3d btn-emerald">
+                    Check Answer
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 3: LESSON COMPLETE SUMMARY ================= -->
+        <section id="view-complete" class="hidden flex-1 flex flex-col items-center justify-center px-6 py-8 text-center bg-cream-50">
+            <div class="w-24 h-24 rounded-full bg-gold-400/20 flex items-center justify-center mb-5 animate-pop">
+                <svg class="w-14 h-14 text-gold-500" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-extrabold text-emerald-900">MashaAllah! Lesson Complete</h2>
+            <p id="complete-surah-name" class="text-stone-600 font-medium mt-1 mb-6">You practised Surah An-Nas</p>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-3 gap-3 w-full mb-8">
+                <div class="bg-white border-2 border-emerald-200 rounded-2xl p-3">
+                    <p class="text-[11px] font-bold uppercase text-emerald-700">XP Earned</p>
+                    <p id="complete-xp" class="text-xl font-extrabold text-emerald-600 mt-1">+30</p>
+                </div>
+                <div class="bg-white border-2 border-gold-400/40 rounded-2xl p-3">
+                    <p class="text-[11px] font-bold uppercase text-gold-600">Accuracy</p>
+                    <p id="complete-accuracy" class="text-xl font-extrabold text-gold-500 mt-1">100%</p>
+                </div>
+                <div class="bg-white border-2 border-rose-200 rounded-2xl p-3">
+                    <p class="text-[11px] font-bold uppercase text-rose-600">Streak</p>
+                    <p id="complete-streak" class="text-xl font-extrabold text-rose-500 mt-1">1 day</p>
+                </div>
+            </div>
+
+            <button id="btn-return-home" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base btn-3d btn-emerald">
+                Continue to Surah Path
+            </button>
+        </section>
+
+        <!-- ================= OVERLAY: LOADING STATE ================= -->
+        <div id="overlay-loading" class="hidden absolute inset-0 bg-cream-50/95 backdrop-blur-sm z-40 flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-12 h-12 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin mb-4"></div>
+            <p class="font-bold text-emerald-900">Loading verified verses...</p>
+            <p class="text-xs text-stone-500 mt-1">Connecting to Al-Quran Cloud API</p>
+        </div>
+
+        <!-- ================= OVERLAY: ERROR / MESSAGE BOX ================= -->
+        <div id="overlay-error" class="hidden absolute inset-0 bg-stone-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-5">
+            <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center animate-pop">
+                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
+                    </svg>
+                </div>
+                <h3 id="error-title" class="font-extrabold text-stone-800 text-lg">Unable to Load Surah</h3>
+                <p id="error-message" class="text-sm text-stone-600 mt-2 leading-relaxed">Please check your internet connection and try again.</p>
+                <div class="mt-5 flex gap-2">
+                    <button id="btn-error-close" class="flex-1 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-sm transition">
+                        Back
+                    </button>
+                    <button id="btn-error-retry" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= BOTTOM DRAWER: INSTANT FEEDBACK SHEET ================= -->
+        <div id="feedback-sheet" class="hidden absolute bottom-0 inset-x-0 z-30 p-5 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.12)] animate-slide-up">
+            <div class="flex items-start gap-3 mb-4">
+                <div id="feedback-icon" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-white font-bold"></div>
+                <div class="flex-1 min-w-0">
+                    <h3 id="feedback-title" class="font-extrabold text-lg leading-tight">Excellent!</h3>
+                    <p id="feedback-subtitle" class="text-sm font-medium mt-0.5">+10 XP</p>
+                    <div id="feedback-correct-arabic" class="hidden mt-2 p-2.5 bg-white/80 rounded-xl arabic-text text-xl text-stone-900 text-right border border-black/5"></div>
+                </div>
+            </div>
+            <button id="btn-feedback-continue" class="w-full py-3.5 rounded-2xl font-extrabold text-base text-white btn-3d">
+                Continue
+            </button>
+        </div>
+
+        <!-- Hidden HTML5 Audio Element for Recitation -->
+        <audio id="quran-audio" preload="none"></audio>
+
+    </div>
+
+    <script>
+        /* =====================================================================
+         * 1. JUZ 'AMMA METADATA (Surahs 114 down to 78, beginner-friendly order)
+         * ===================================================================== */
+        const JUZ_AMMA_SURAHS = [
+            { number: 114, name: "An-Nas", arabic: "النَّاس", ayahs: 6 },
+            { number: 113, name: "Al-Falaq", arabic: "الفَلَق", ayahs: 5 },
+            { number: 112, name: "Al-Ikhlas", arabic: "الإِخلَاص", ayahs: 4 },
+            { number: 111, name: "Al-Masad", arabic: "المَسَد", ayahs: 5 },
+            { number: 110, name: "An-Nasr", arabic: "النَّصر", ayahs: 3 },
+            { number: 109, name: "Al-Kafirun", arabic: "الكَافِرُون", ayahs: 6 },
+            { number: 108, name: "Al-Kawthar", arabic: "الكَوثَر", ayahs: 3 },
+            { number: 107, name: "Al-Ma'un", arabic: "المَاعُون", ayahs: 7 },
+            { number: 106, name: "Quraysh", arabic: "قُرَيش", ayahs: 4 },
+            { number: 105, name: "Al-Fil", arabic: "الفِيل", ayahs: 5 },
+            { number: 104, name: "Al-Humazah", arabic: "الهُمَزَة", ayahs: 9 },
+            { number: 103, name: "Al-'Asr", arabic: "العَصر", ayahs: 3 },
+            { number: 102, name: "At-Takathur", arabic: "التَّكَاثُر", ayahs: 8 },
+            { number: 101, name: "Al-Qari'ah", arabic: "القَارِعَة", ayahs: 11 },
+            { number: 100, name: "Al-'Adiyat", arabic: "العَادِيَات", ayahs: 11 },
+            { number: 99, name: "Az-Zalzalah", arabic: "الزَّلزَلَة", ayahs: 8 },
+            { number: 98, name: "Al-Bayyinah", arabic: "البَيِّنَة", ayahs: 8 },
+            { number: 97, name: "Al-Qadr", arabic: "القَدر", ayahs: 5 },
+            { number: 96, name: "Al-'Alaq", arabic: "العَلَق", ayahs: 19 },
+            { number: 95, name: "At-Tin", arabic: "التِّين", ayahs: 8 },
+            { number: 94, name: "Ash-Sharh", arabic: "الشَّرح", ayahs: 8 },
+            { number: 93, name: "Ad-Duhaa", arabic: "الضُّحَى", ayahs: 11 },
+            { number: 92, name: "Al-Layl", arabic: "اللَّيل", ayahs: 21 },
+            { number: 91, name: "Ash-Shams", arabic: "الشَّمس", ayahs: 15 },
+            { number: 90, name: "Al-Balad", arabic: "البَلَد", ayahs: 20 },
+            { number: 89, name: "Al-Fajr", arabic: "الفَجر", ayahs: 30 },
+            { number: 88, name: "Al-Ghashiyah", arabic: "الغَاشِيَة", ayahs: 26 },
+            { number: 87, name: "Al-A'la", arabic: "الأَعلَى", ayahs: 19 },
+            { number: 86, name: "At-Tariq", arabic: "الطَّارِق", ayahs: 17 },
+            { number: 85, name: "Al-Buruj", arabic: "البُرُوج", ayahs: 22 },
+            { number: 84, name: "Al-Inshiqaq", arabic: "الإِنشِقَاق", ayahs: 25 },
+            { number: 83, name: "Al-Mutaffifin", arabic: "المُطَفِّفِين", ayahs: 36 },
+            { number: 82, name: "Al-Infitar", arabic: "الإِنفِطَار", ayahs: 19 },
+            { number: 81, name: "At-Takwir", arabic: "التَّكوِير", ayahs: 29 },
+            { number: 80, name: "'Abasa", arabic: "عَبَسَ", ayahs: 42 },
+            { number: 79, name: "An-Nazi'at", arabic: "النَّازِعَات", ayahs: 46 },
+            { number: 78, name: "An-Naba", arabic: "النَّبَإ", ayahs: 40 }
+        ];
+
+        /* =====================================================================
+         * 2. PERSISTENT STATE (localStorage)
+         * ===================================================================== */
+        const STORAGE_KEY = 'hafizpath_progress_v1';
+        let userState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {
+                console.warn('Could not read localStorage:', e);
+            }
+            return {
+                xp: 0,
+                streak: 0,
+                lastPracticeDate: null,
+                hearts: 5,
+                completedSurahs: [] // array of surah numbers
+            };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
+            } catch (e) {
+                console.warn('Could not save localStorage:', e);
+            }
+            renderHeaderStats();
+        }
+
+        function updateStreak() {
+            const today = new Date().toISOString().split('T')[0];
+            if (userState.lastPracticeDate === today) return;
+
+            const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+            if (userState.lastPracticeDate === yesterday) {
+                userState.streak += 1;
+            } else {
+                userState.streak = 1;
+            }
+            userState.lastPracticeDate = today;
+        }
+
+        /* =====================================================================
+         * 3. SUBTLE SOUND EFFECTS (Tone.js)
+         * ===================================================================== */
+        let synth = null;
+        function playFeedbackTone(isCorrect) {
+            try {
+                if (!synth && typeof Tone !== 'undefined') {
+                    synth = new Tone.Synth().toDestination();
+                }
+                if (!synth) return;
+                Tone.start();
+                if (isCorrect) {
+                    synth.triggerAttackRelease("E5", "16n");
+                    setTimeout(() => synth.triggerAttackRelease("G5", "8n"), 80);
+                } else {
+                    synth.triggerAttackRelease("D3", "8n");
+                }
+            } catch (e) {
+                // Ignore audio errors on restricted browsers
+            }
+        }
+
+        /* =====================================================================
+         * 4. RUNTIME LESSON STATE
+         * ===================================================================== */
+        let activeLesson = {
+            surah: null,
+            questions: [],
+            currentIndex: 0,
+            correctCount: 0,
+            xpEarned: 0,
+            selectedWords: [],    // for word-ordering drill
+            availableWords: [],   // for word-ordering drill
+            selectedOption: null  // for fill-in-the-blank drill
+        };
+
+        let lastAttemptedSurah = null;
+
+        /* =====================================================================
+         * 5. DOM REFERENCES
+         * ===================================================================== */
+        const el = {
+            homeHeader: document.getElementById('home-header'),
+            viewHome: document.getElementById('view-home'),
+            viewLesson: document.getElementById('view-lesson'),
+            viewComplete: document.getElementById('view-complete'),
+            surahList: document.getElementById('surah-list'),
+            surahSearch: document.getElementById('surah-search'),
+            statStreak: document.getElementById('stat-streak'),
+            statXp: document.getElementById('stat-xp'),
+            statHearts: document.getElementById('stat-hearts'),
+            completedCount: document.getElementById('completed-count'),
+            lessonHearts: document.getElementById('lesson-hearts'),
+            lessonProgressBar: document.getElementById('lesson-progress-bar'),
+            drillTypeBadge: document.getElementById('drill-type-badge'),
+            drillAyahRef: document.getElementById('drill-ayah-ref'),
+            drillInstruction: document.getElementById('drill-instruction'),
+            drillTranslation: document.getElementById('drill-translation'),
+            drillInteractiveArea: document.getElementById('drill-interactive-area'),
+            btnPlayAudio: document.getElementById('btn-play-audio'),
+            audioIcon: document.getElementById('audio-icon'),
+            quranAudio: document.getElementById('quran-audio'),
+            btnCheckAnswer: document.getElementById('btn-check-answer'),
+            btnExitLesson: document.getElementById('btn-exit-lesson'),
+            feedbackSheet: document.getElementById('feedback-sheet'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackSubtitle: document.getElementById('feedback-subtitle'),
+            feedbackCorrectArabic: document.getElementById('feedback-correct-arabic'),
+            btnFeedbackContinue: document.getElementById('btn-feedback-continue'),
+            overlayLoading: document.getElementById('overlay-loading'),
+            overlayError: document.getElementById('overlay-error'),
+            errorTitle: document.getElementById('error-title'),
+            errorMessage: document.getElementById('error-message'),
+            btnErrorClose: document.getElementById('btn-error-close'),
+            btnErrorRetry: document.getElementById('btn-error-retry'),
+            completeSurahName: document.getElementById('complete-surah-name'),
+            completeXp: document.getElementById('complete-xp'),
+            completeAccuracy: document.getElementById('complete-accuracy'),
+            completeStreak: document.getElementById('complete-streak'),
+            btnReturnHome: document.getElementById('btn-return-home'),
+        };
+
+        /* =====================================================================
+         * 6. INITIALISATION & RENDERING HOME PATH
+         * ===================================================================== */
+        function renderHeaderStats() {
+            el.statStreak.textContent = userState.streak;
+            el.statXp.textContent = userState.xp;
+            el.statHearts.textContent = userState.hearts;
+            el.lessonHearts.textContent = userState.hearts;
+            el.completedCount.textContent = userState.completedSurahs.length;
+        }
+
+        function renderSurahList(filterText = '') {
+            const q = filterText.trim().toLowerCase();
+            const filtered = JUZ_AMMA_SURAHS.filter(s =>
+                s.name.toLowerCase().includes(q) ||
+                String(s.number).includes(q) ||
+                s.arabic.includes(q)
+            );
+
+            el.surahList.innerHTML = '';
+
+            if (filtered.length === 0) {
+                el.surahList.innerHTML = `
+                    <div class="text-center py-8 text-stone-400 text-sm font-medium">
+                        No surahs found matching "${filterText}".
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(surah => {
+                const isCompleted = userState.completedSurahs.includes(surah.number);
+                const card = document.createElement('button');
+                card.className = `w-full text-left flex items-center justify-between p-4 rounded-2xl border-2 transition btn-3d ${
+                    isCompleted
+                        ? 'bg-emerald-50 border-emerald-400 btn-emerald'
+                        : 'bg-white border-cream-200 hover:border-emerald-300 btn-neutral'
+                }`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-extrabold text-sm shrink-0 ${
+                            isCompleted
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-cream-100 text-emerald-800 border border-cream-200'
+                        }">
+                            ${isCompleted
+                                ? `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                                : surah.number
+                            }
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-stone-800 text-base leading-tight">${surah.name}</h3>
+                            <p class="text-xs text-stone-500 font-medium mt-0.5">${surah.ayahs} ayahs ${isCompleted ? '• Completed' : ''}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="arabic-text text-xl font-bold text-emerald-900 leading-none block" style="line-height: 1.4 !important;">${surah.arabic}</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">Practise →</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => startSurahLesson(surah));
+                el.surahList.appendChild(card);
+            });
+        }
+
+        /* =====================================================================
+         * 7. FETCH VERIFIED DATA FROM AL-QURAN CLOUD API
+         * ===================================================================== */
+        async function startSurahLesson(surahMeta) {
+            lastAttemptedSurah = surahMeta;
+
+            // Refill hearts automatically when starting a fresh session if depleted
+            if (userState.hearts <= 0) {
+                userState.hearts = 5;
+                saveState();
+            }
+
+            el.overlayLoading.classList.remove('hidden');
+            el.overlayError.classList.add('hidden');
+
+            try {
+                // Combined editions endpoint: Uthmani script, Sahih International translation, Alafasy audio
+                const apiUrl = `https://api.alquran.cloud/v1/surah/${surahMeta.number}/editions/quran-uthmani,en.sahih,ar.alafasy`;
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error(`API returned status ${response.status}`);
+
+                const json = await response.json();
+                if (!json.data || json.data.length < 3) {
+                    throw new Error('Unexpected API response format.');
+                }
+
+                const arabicAyahs = json.data[0].ayahs;
+                const englishAyahs = json.data[1].ayahs;
+                const audioAyahs = json.data[2].ayahs;
+
+                // Combine into unified ayah objects
+                const mergedAyahs = arabicAyahs.map((a, idx) => ({
+                    numberInSurah: a.numberInSurah,
+                    text: cleanAyahText(a.text),
+                    translation: englishAyahs[idx]?.text || '',
+                    audioUrl: audioAyahs[idx]?.audio || ''
+                }));
+
+                // Build a pool of Arabic words from this surah for realistic distractors
+                const surahWordPool = Array.from(
+                    new Set(
+                        mergedAyahs
+                            .flatMap(a => a.text.split(/\s+/))
+                            .map(w => w.trim())
+                            .filter(w => w.length > 0)
+                    )
+                );
+
+                // Select up to 5 ayahs for a crisp, Duolingo-length bite-sized lesson
+                const lessonAyahs = mergedAyahs.slice(0, Math.min(5, mergedAyahs.length));
+
+                // Alternate between Word-Ordering and Fill-in-the-Blank drills
+                const questions = lessonAyahs.map((ayah, idx) => {
+                    const words = ayah.text.split(/\s+/).filter(Boolean);
+                    // Use Fill-in-the-Blank if odd index or if ayah is very long (> 9 words)
+                    const type = (idx % 2 === 1 || words.length > 9) ? 'blank' : 'order';
+                    return buildQuestion(type, ayah, words, surahWordPool);
+                });
+
+                activeLesson = {
+                    surah: surahMeta,
+                    questions,
+                    currentIndex: 0,
+                    correctCount: 0,
+                    xpEarned: 0,
+                    selectedWords: [],
+                    availableWords: [],
+                    selectedOption: null
+                };
+
+                // Switch views
+                el.overlayLoading.classList.add('hidden');
+                el.homeHeader.classList.add('hidden');
+                el.viewHome.classList.add('hidden');
+                el.viewComplete.classList.add('hidden');
+                el.viewLesson.classList.remove('hidden');
+
+                renderCurrentQuestion();
+            } catch (err) {
+                console.error(err);
+                el.overlayLoading.classList.add('hidden');
+                el.errorTitle.textContent = 'Connection Error';
+                el.errorMessage.textContent = 'Could not fetch verses from the Al-Quran Cloud API. Please check your internet connection and try again.';
+                el.overlayError.classList.remove('hidden');
+            }
+        }
+
+        function cleanAyahText(text) {
+            return text.replace(/\uFEFF/g, '').trim();
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function buildQuestion(type, ayah, words, surahWordPool) {
+            if (type === 'order') {
+                return {
+                    type: 'order',
+                    ayah,
+                    correctWords: words,
+                    shuffledWords: shuffleArray(words.map((w, i) => ({ id: `${i}-${w}`, text: w })))
+                };
+            } else {
+                // Pick 1 word to mask out (avoiding index 0 if possible for better context)
+                const blankIndex = words.length > 2
+                    ? 1 + Math.floor(Math.random() * (words.length - 1))
+                    : 0;
+                const correctWord = words[blankIndex];
+
+                // Gather 3 distractors from the same surah
+                const distractors = shuffleArray(
+                    surahWordPool.filter(w => w !== correctWord)
+                ).slice(0, 3);
+
+                // Fallback generic Qur'anic words if surah is extremely short
+                const fallbacks = ['ٱللَّهُ', 'رَبِّ', 'قُلْ', 'مِن', 'فِى', 'وَلَا'];
+                for (const fb of fallbacks) {
+                    if (distractors.length >= 3) break;
+                    if (fb !== correctWord && !distractors.includes(fb)) {
+                        distractors.push(fb);
+                    }
+                }
+
+                return {
+                    type: 'blank',
+                    ayah,
+                    words,
+                    blankIndex,
+                    correctWord,
+                    options: shuffleArray([correctWord, ...distractors])
+                };
+            }
+        }
+
+        /* =====================================================================
+         * 8. RENDERING ACTIVE DRILL QUESTION
+         * ===================================================================== */
+        function renderCurrentQuestion() {
+            const q = activeLesson.questions[activeLesson.currentIndex];
+            const progressPct = (activeLesson.currentIndex / activeLesson.questions.length) * 100;
+
+            el.lessonProgressBar.style.width = `${progressPct}%`;
+            el.drillAyahRef.textContent = `Surah ${activeLesson.surah.name} • Ayah ${q.ayah.numberInSurah}`;
+            el.drillTranslation.textContent = q.ayah.translation;
+            el.btnCheckAnswer.disabled = true;
+            el.feedbackSheet.classList.add('hidden');
+            stopAudio();
+
+            activeLesson.selectedWords = [];
+            activeLesson.selectedOption = null;
+
+            if (q.type === 'order') {
+                el.drillTypeBadge.textContent = 'Word Ordering';
+                el.drillTypeBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+                el.drillInstruction.textContent = 'Tap the Arabic words in the correct order';
+
+                activeLesson.availableWords = [...q.shuffledWords];
+                renderWordOrderDrill();
+            } else {
+                el.drillTypeBadge.textContent = 'Fill in the Blank';
+                el.drillTypeBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gold-400/20 text-gold-600';
+                el.drillInstruction.textContent = 'Choose the missing Arabic word';
+
+                renderFillInBlankDrill(q);
+            }
+        }
+
+        /* --- Drill 1: Word-Ordering Puzzle --- */
+        function renderWordOrderDrill() {
+            const container = el.drillInteractiveArea;
+            container.innerHTML = '';
+
+            // Answer slot box (RTL)
+            const answerZone = document.createElement('div');
+            answerZone.dir = 'rtl';
+            answerZone.className = 'min-h-[110px] p-4 rounded-2xl bg-white border-2 border-dashed border-emerald-300 flex flex-wrap gap-2.5 items-center content-start mb-6 shadow-inner';
+
+            if (activeLesson.selectedWords.length === 0) {
+                answerZone.innerHTML = `<span class="text-sm text-stone-400 font-sans w-full text-center py-6">Tap words below to build the ayah (RTL)</span>`;
+            } else {
+                activeLesson.selectedWords.forEach((wordObj, idx) => {
+                    const chip = createArabicChip(wordObj.text, 'selected');
+                    chip.addEventListener('click', () => {
+                        activeLesson.selectedWords.splice(idx, 1);
+                        activeLesson.availableWords.push(wordObj);
+                        el.btnCheckAnswer.disabled = activeLesson.selectedWords.length === 0;
+                        renderWordOrderDrill();
+                    });
+                    answerZone.appendChild(chip);
+                });
+            }
+
+            // Word bank pool (RTL)
+            const bankZone = document.createElement('div');
+            bankZone.dir = 'rtl';
+            bankZone.className = 'flex flex-wrap gap-2.5 justify-center items-center py-2';
+
+            activeLesson.availableWords.forEach((wordObj, idx) => {
+                const chip = createArabicChip(wordObj.text, 'available');
+                chip.addEventListener('click', () => {
+                    activeLesson.availableWords.splice(idx, 1);
+                    activeLesson.selectedWords.push(wordObj);
+                    el.btnCheckAnswer.disabled = activeLesson.selectedWords.length === 0;
+                    renderWordOrderDrill();
+                });
+                bankZone.appendChild(chip);
+            });
+
+            container.appendChild(answerZone);
+            container.appendChild(bankZone);
+        }
+
+        function createArabicChip(text, state) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `arabic-text text-2xl px-4 py-1.5 rounded-2xl border-2 font-bold btn-3d animate-pop ${
+                state === 'selected'
+                    ? 'bg-emerald-50 border-emerald-500 text-emerald-900 btn-emerald'
+                    : 'bg-white border-cream-200 text-stone-800 hover:border-emerald-300 btn-neutral'
+            }`;
+            btn.style.lineHeight = '1.75';
+            btn.textContent = text;
+            return btn;
+        }
+
+        /* --- Drill 2: Fill-in-the-Blank --- */
+        function renderFillInBlankDrill(q) {
+            const container = el.drillInteractiveArea;
+            container.innerHTML = '';
+
+            // Ayah display with masked blank
+            const ayahCard = document.createElement('div');
+            ayahCard.dir = 'rtl';
+            ayahCard.className = 'bg-white border-2 border-cream-200 rounded-2xl p-5 mb-6 text-center shadow-sm flex flex-wrap justify-center items-center gap-x-2.5 gap-y-2';
+
+            q.words.forEach((w, idx) => {
+                if (idx === q.blankIndex) {
+                    const slot = document.createElement('span');
+                    slot.className = `inline-block min-w-[72px] px-3 py-0.5 rounded-xl border-b-4 font-bold arabic-text text-2xl transition ${
+                        activeLesson.selectedOption
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                            : 'bg-stone-100 border-stone-300 text-transparent'
+                    }`;
+                    slot.style.lineHeight = '1.7';
+                    slot.textContent = activeLesson.selectedOption || 'ــــــ';
+                    ayahCard.appendChild(slot);
+                } else {
+                    const span = document.createElement('span');
+                    span.className = 'arabic-text text-2xl text-stone-800 font-bold';
+                    span.style.lineHeight = '1.8';
+                    span.textContent = w;
+                    ayahCard.appendChild(span);
+                }
+            });
+
+            // 2x2 Options Grid
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-2 gap-3 mt-auto mb-2';
+
+            q.options.forEach(option => {
+                const isSelected = activeLesson.selectedOption === option;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `arabic-text text-2xl py-3 px-4 rounded-2xl border-2 font-bold btn-3d transition ${
+                    isSelected
+                        ? 'bg-emerald-50 border-emerald-500 text-emerald-900 btn-emerald'
+                        : 'bg-white border-cream-200 text-stone-800 hover:border-emerald-300 btn-neutral'
+                }`;
+                btn.style.lineHeight = '1.8';
+                btn.textContent = option;
+
+                btn.addEventListener('click', () => {
+                    activeLesson.selectedOption = option;
+                    el.btnCheckAnswer.disabled = false;
+                    renderFillInBlankDrill(q);
+                });
+                grid.appendChild(btn);
+            });
+
+            container.appendChild(ayahCard);
+            container.appendChild(grid);
+        }
+
+        /* =====================================================================
+         * 9. ANSWER VALIDATION & FEEDBACK SHEET
+         * ===================================================================== */
+        el.btnCheckAnswer.addEventListener('click', () => {
+            const q = activeLesson.questions[activeLesson.currentIndex];
+            let isCorrect = false;
+
+            if (q.type === 'order') {
+                const userSentence = activeLesson.selectedWords.map(w => w.text).join(' ');
+                const correctSentence = q.correctWords.join(' ');
+                isCorrect = userSentence === correctSentence;
+            } else {
+                isCorrect = activeLesson.selectedOption === q.correctWord;
+            }
+
+            showFeedbackSheet(isCorrect, q.ayah.text);
+        });
+
+        function showFeedbackSheet(isCorrect, correctArabic) {
+            playFeedbackTone(isCorrect);
+            el.btnCheckAnswer.disabled = true;
+
+            if (isCorrect) {
+                activeLesson.correctCount += 1;
+                activeLesson.xpEarned += 10;
+                userState.xp += 10;
+
+                el.feedbackSheet.className = 'absolute bottom-0 inset-x-0 z-30 p-5 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.12)] bg-emerald-100 border-t-2 border-emerald-300 animate-slide-up';
+                el.feedbackIcon.className = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-white bg-emerald-600';
+                el.feedbackIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+                el.feedbackTitle.textContent = 'MashaAllah! Correct';
+                el.feedbackTitle.className = 'font-extrabold text-lg leading-tight text-emerald-900';
+                el.feedbackSubtitle.textContent = '+10 XP earned';
+                el.feedbackSubtitle.className = 'text-sm font-bold text-emerald-700 mt-0.5';
+                el.feedbackCorrectArabic.classList.add('hidden');
+                el.btnFeedbackContinue.className = 'w-full py-3.5 rounded-2xl font-extrabold text-base text-white bg-emerald-600 hover:bg-emerald-700 btn-3d btn-emerald';
+            } else {
+                userState.hearts = Math.max(0, userState.hearts - 1);
+
+                el.feedbackSheet.className = 'absolute bottom-0 inset-x-0 z-30 p-5 rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.12)] bg-rose-100 border-t-2 border-rose-300 animate-slide-up';
+                el.feedbackIcon.className = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-white bg-rose-600';
+                el.feedbackIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+                el.feedbackTitle.textContent = 'Not quite right';
+                el.feedbackTitle.className = 'font-extrabold text-lg leading-tight text-rose-900';
+                el.feedbackSubtitle.textContent = 'Correct ayah (-1 heart):';
+                el.feedbackSubtitle.className = 'text-sm font-semibold text-rose-700 mt-0.5';
+                el.feedbackCorrectArabic.textContent = correctArabic;
+                el.feedbackCorrectArabic.classList.remove('hidden');
+                el.btnFeedbackContinue.className = 'w-full py-3.5 rounded-2xl font-extrabold text-base text-white bg-rose-600 hover:bg-rose-700 btn-3d btn-red';
+            }
+
+            saveState();
+            el.feedbackSheet.classList.remove('hidden');
+        }
+
+        el.btnFeedbackContinue.addEventListener('click', () => {
+            el.feedbackSheet.classList.add('hidden');
+            activeLesson.currentIndex += 1;
+
+            if (activeLesson.currentIndex >= activeLesson.questions.length) {
+                finishLesson();
+            } else {
+                renderCurrentQuestion();
+            }
+        });
+
+        /* =====================================================================
+         * 10. LESSON COMPLETION SUMMARY
+         * ===================================================================== */
+        function finishLesson() {
+            stopAudio();
+            updateStreak();
+
+            if (!userState.completedSurahs.includes(activeLesson.surah.number)) {
+                userState.completedSurahs.push(activeLesson.surah.number);
+            }
+            saveState();
+
+            const accuracy = Math.round((activeLesson.correctCount / activeLesson.questions.length) * 100);
+            el.completeSurahName.textContent = `You practised Surah ${activeLesson.surah.name}`;
+            el.completeXp.textContent = `+${activeLesson.xpEarned}`;
+            el.completeAccuracy.textContent = `${accuracy}%`;
+            el.completeStreak.textContent = `${userState.streak} ${userState.streak === 1 ? 'day' : 'days'}`;
+
+            el.viewLesson.classList.add('hidden');
+            el.viewComplete.classList.remove('hidden');
+        }
+
+        /* =====================================================================
+         * 11. AUDIO PLAYBACK (Mishary Rashid Alafasy)
+         * ===================================================================== */
+        function stopAudio() {
+            el.quranAudio.pause();
+            el.quranAudio.currentTime = 0;
+            el.audioIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+        }
+
+        el.btnPlayAudio.addEventListener('click', () => {
+            const q = activeLesson.questions[activeLesson.currentIndex];
+            if (!q || !q.ayah.audioUrl) return;
+
+            if (!el.quranAudio.paused && el.quranAudio.src === q.ayah.audioUrl) {
+                stopAudio();
+                return;
+            }
+
+            el.quranAudio.src = q.ayah.audioUrl;
+            el.quranAudio.play().then(() => {
+                el.audioIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+            }).catch(err => {
+                console.warn('Audio playback prevented:', err);
+            });
+        });
+
+        el.quranAudio.addEventListener('ended', stopAudio);
+
+        /* =====================================================================
+         * 12. NAVIGATION & SEARCH HANDLERS
+         * ===================================================================== */
+        function returnToHome() {
+            stopAudio();
+            el.feedbackSheet.classList.add('hidden');
+            el.viewLesson.classList.add('hidden');
+            el.viewComplete.classList.add('hidden');
+            el.homeHeader.classList.remove('hidden');
+            el.viewHome.classList.remove('hidden');
+            renderSurahList(el.surahSearch.value);
+            renderHeaderStats();
+        }
+
+        el.btnExitLesson.addEventListener('click', returnToHome);
+        el.btnReturnHome.addEventListener('click', returnToHome);
+        el.btnErrorClose.addEventListener('click', () => el.overlayError.classList.add('hidden'));
+        el.btnErrorRetry.addEventListener('click', () => {
+            if (lastAttemptedSurah) startSurahLesson(lastAttemptedSurah);
+        });
+        el.surahSearch.addEventListener('input', (e) => renderSurahList(e.target.value));
+
+        // Boot app
+        renderHeaderStats();
+        renderSurahList();
+    </script>
+</body>
+</html>
